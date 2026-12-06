@@ -2,9 +2,7 @@ import { auth } from './firebase-config.js';
 
 // const NOTIFY_URL = ' https://foody-notify.foody-app.workers.dev/notify';
 
-const NOTIFY_URL = ['localhost', '127.0.0.1'].includes(location.hostname)
-  ? 'http://localhost:8787/notify'
-  : 'https://foody-notify.foody-app.workers.dev/notify';
+const NOTIFY_URL = '/notify';
 
 
 export async function notifyAdmin(orderId){

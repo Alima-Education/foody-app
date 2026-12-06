@@ -1,4 +1,5 @@
 node_modules
-worker/.wrangler/*
-worker/.dev.vars
-worker/wrangler.toml
+dist
+css/tailwind.css
+.env
+sa.json
