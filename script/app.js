@@ -7,6 +7,47 @@ import { MENU, CATS, money } from '../constant/food.js';
 import { unitPrice, calcOrder, ONGKIR } from '../constant/pricing.js';
 import { notifyAdmin } from './notify.js';
 
+
+const navItems = document.querySelectorAll(".nav-item");
+
+function setActiveNav(action) {
+  navItems.forEach(item => {
+    item.classList.toggle(
+      "active",
+      item.dataset.action === action
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-action]");
+  if (!button) return;
+
+  const action = button.dataset.action;
+
+  if (action === "goHome") {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+    setActiveNav("goHome");
+  }
+
+  if (action === "openHistory") {
+    setActiveNav("openHistory");
+  }
+
+  if (action === "openCart") {
+    setActiveNav("openCart");
+  }
+
+  if (action === "openProfile") {
+    setActiveNav("openProfile");
+    // Tambahkan fungsi membuka halaman profile di sini.
+  }
+});
+
 /* ====== UTIL ====== */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

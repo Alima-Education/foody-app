@@ -1,96 +1,407 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="
-  default-src 'none';
-  script-src 'self' https://www.gstatic.com https://www.google.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com;
-  font-src https://fonts.gstatic.com;
-  img-src 'self' data: https://www.gstatic.com https://www.google.com;
-  connect-src 'self' https://*.googleapis.com;
-  frame-src https://www.google.com https://recaptcha.google.com;
-  object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FOODY APP</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/tailwind.css">
+  <meta charset="UTF-8">
+
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'none';
+    script-src 'self' https://www.gstatic.com https://www.google.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com;
+    font-src https://fonts.gstatic.com;
+    img-src 'self' data: https://www.gstatic.com https://www.google.com;
+    connect-src 'self' https://*.googleapis.com;
+    frame-src https://www.google.com https://recaptcha.google.com;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'none'">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <title>FOODY APP</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tailwind.css">
+
+  <!-- BOTTOM NAVIGATION CSS -->
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    #bottomNav {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      z-index: 25 !important;
+
+      background: rgba(250, 247, 239, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+
+      border-top: 1px solid #e7e0d5;
+
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #bottomNav .nav-container {
+      width: 100%;
+      max-width: 672px;
+      margin: auto;
+
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+
+      padding: 9px 12px 4px;
+    }
+
+    #bottomNav .nav-item {
+      border: none;
+      background: transparent;
+      color: #96918b;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+
+      padding: 5px 2px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+
+      transition: color 0.2s ease, transform 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #bottomNav .nav-item.active {
+      color: #d94b78;
+    }
+
+    #bottomNav .nav-item:active {
+      transform: scale(0.92);
+    }
+
+    #bottomNav .nav-item svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    #bottomNav .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    #bottomNav .cart-icon {
+      position: relative;
+    }
+
+    #bottomNav #cartCount {
+      position: absolute;
+      top: -7px;
+      right: -12px;
+
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background: #ec4899;
+      color: white;
+      border-radius: 20px;
+
+      font-size: 9px;
+      font-weight: 700;
+    }
+  </style>
 </head>
+
 <body class="bg-ivory text-ink font-sans relative">
 
-<div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-  <div class="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-chili/25 blur-[100px]"></div>
-  <div class="absolute -bottom-24 -right-16 w-96 h-96 rounded-full bg-herb/20 blur-[110px]"></div>
-</div>
+  <!-- BACKGROUND -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-chili/25 blur-[100px]"></div>
+    <div class="absolute -bottom-24 -right-16 w-96 h-96 rounded-full bg-herb/20 blur-[110px]"></div>
+  </div>
 
-<header class="sticky top-0 z-20 bg-ivory/85 backdrop-blur-md border-b border-line">
-  <div class="flex items-center justify-between px-4 pt-3 pb-2 max-w-2xl mx-auto">
-    <div>
-      <h1 class="font-serif text-xl text-chili leading-none">FOODY APP</h1>
-      <span class="text-[16px] text-inksoft">Lunch & dessert harian</span>
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-ivory/85 backdrop-blur-md border-b border-line">
+
+    <div class="flex items-center px-4 pt-3 pb-2 max-w-2xl mx-auto">
+
+      <div>
+        <h1 class="font-serif text-xl text-chili leading-none">
+          FOODY APP
+        </h1>
+
+        <span class="text-[16px] text-inksoft">
+          Lunch & dessert harian
+        </span>
+      </div>
+
     </div>
-    <div class="flex items-center gap-2">
-      <button data-action="openHistory" class="flex items-center gap-1.5 bg-surface text-ink border border-line text-sm font-semibold rounded-full px-4 py-2.5">Riwayat</button>
-      <button data-action="openCart" class="relative flex items-center gap-1.5 bg-surface text-ink border border-line text-sm font-semibold rounded-full px-4 py-2.5">
-        Keranjang
-        <span id="cartCount" class="bg-chili text-white rounded-full text-xs px-2 py-0.5">0</span>
+
+    <!-- ACCOUNT -->
+    <div id="accountBar" class="hidden px-4 pb-2 max-w-2xl mx-auto">
+
+      <div class="flex items-center justify-between gap-3 rounded-full border border-line bg-card px-4 py-1.5">
+
+        <span id="accountText" class="text-xs text-inksoft truncate"></span>
+
+        <button data-action="logout"
+          class="flex-none text-xs font-semibold text-chilidark">
+          Keluar
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- SEARCH -->
+    <div class="px-4 pb-3 max-w-2xl mx-auto">
+
+      <input
+        id="search"
+        placeholder="Cari menu, misal: ricebowl, es teh..."
+        class="w-full rounded-full border border-line bg-card text-ink placeholder:text-inksoft/70 px-4 py-2.5 text-sm outline-none focus:border-herb">
+
+    </div>
+
+    <!-- CATEGORY TABS -->
+    <div id="tabs"
+      class="flex gap-2 px-4 pb-3 max-w-2xl mx-auto overflow-x-auto">
+    </div>
+
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="homeTop" class="max-w-2xl mx-auto px-4 pb-10">
+
+    <section class="pt-6 pb-3">
+
+      <h2 class="font-serif text-3xl sm:text-4xl leading-tight max-w-xs">
+        Makan siang enak, tanpa ribet mikir menu.
+      </h2>
+
+      <p class="text-inksoft text-sm mt-2 max-w-sm">
+        Pilih menu hari ini, pesan, lalu pantau statusnya dari menu Riwayat.
+      </p>
+
+    </section>
+
+    <!-- SUBSCRIPTION -->
+    <div class="bg-herb text-[#0d2420] rounded-2xl px-5 py-4 my-4 flex items-center justify-between gap-4">
+
+      <div>
+        <h3 class="font-serif text-base">
+          Langganan mingguan
+        </h3>
+
+        <p id="subDesc" class="text-sm opacity-80 mt-0.5"></p>
+      </div>
+
+      <span id="subBadge"
+        class="flex-none rounded-full px-3 py-1 text-xs font-bold">
+      </span>
+
+    </div>
+
+    <!-- MENU -->
+    <div id="menuArea"></div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-inksoft text-xs px-5 py-10">
+    FOODY APP — dibuat untuk katering lunch & dessert harian.
+  </footer>
+
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav id="bottomNav">
+
+    <div class="nav-container">
+
+      <!-- HOME -->
+      <a href="#homeTop"
+        class="nav-item active"
+        data-nav="home">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+
+          <path d="m3 10 9-7 9 7"/>
+          <path d="M5 9v12h14V9"/>
+          <path d="M9 21v-7h6v7"/>
+
+        </svg>
+
+        <span class="nav-label">Home</span>
+
+      </a>
+
+
+      <!-- RIWAYAT -->
+      <button type="button"
+        class="nav-item"
+        data-action="openHistory"
+        data-nav="history">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+
+          <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M12 7v5l3 2"/>
+
+        </svg>
+
+        <span class="nav-label">Riwayat</span>
+
       </button>
+
+
+      <!-- KERANJANG -->
+      <button type="button"
+        class="nav-item"
+        data-action="openCart"
+        data-nav="cart">
+
+        <div class="cart-icon">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+
+            <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>
+
+          </svg>
+
+          <span id="cartCount">0</span>
+
+        </div>
+
+        <span class="nav-label">Keranjang</span>
+
+      </button>
+
+
+      <!-- PROFILE -->
+      <button type="button"
+        class="nav-item"
+        data-action="openProfile"
+        data-nav="profile">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M5 21a7 7 0 0 1 14 0"/>
+
+        </svg>
+
+        <span class="nav-label">Profile</span>
+
+      </button>
+
     </div>
+
+  </nav>
+
+
+  <!-- OVERLAY -->
+  <div id="overlay"
+    data-action="closeCart"
+    class="fixed inset-0 bg-black/40 z-30 opacity-0 pointer-events-none transition-opacity">
   </div>
 
-  <div id="accountBar" class="hidden px-4 pb-2 max-w-2xl mx-auto">
-    <div class="flex items-center justify-between gap-3 rounded-full border border-line bg-card px-4 py-1.5">
-      <span id="accountText" class="text-xs text-inksoft truncate"></span>
-      <button data-action="logout" class="flex-none text-xs font-semibold text-chilidark">Keluar</button>
+
+  <!-- DRAWER -->
+  <div id="drawer"
+    class="fixed top-0 right-0 h-full w-full sm:w-[380px] bg-ivory z-40 translate-x-full transition-transform flex flex-col pt-safe">
+
+    <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+
+      <h3 id="drawerTitle" class="font-serif text-lg">
+        Keranjang
+      </h3>
+
+      <button data-action="closeCart"
+        class="text-xl text-inksoft"
+        aria-label="Tutup">
+        ✕
+      </button>
+
     </div>
+
+    <div id="cartBody" class="flex-1 overflow-y-auto px-5 py-3"></div>
+
+    <div id="cartFoot" class="px-5 py-4 border-t border-line"></div>
+
   </div>
 
-  <div class="px-4 pb-3 max-w-2xl mx-auto">
-    <input id="search" placeholder="Cari menu, misal: ricebowl, es teh..."
-      class="w-full rounded-full border border-line bg-card text-ink placeholder:text-inksoft/70 px-4 py-2.5 text-sm outline-none focus:border-herb">
-  </div>
-  <div id="tabs" class="flex gap-2 px-4 pb-3 max-w-2xl mx-auto overflow-x-auto"></div>
-</header>
 
-<main class="max-w-2xl mx-auto px-4">
-  <section class="pt-6 pb-3">
-    <h2 class="font-serif text-3xl sm:text-4xl leading-tight max-w-xs">Makan siang enak, tanpa ribet mikir menu.</h2>
-    <p class="text-inksoft text-sm mt-2 max-w-sm">Pilih menu hari ini, pesan, lalu pantau statusnya dari menu Riwayat.</p>
-  </section>
+  <!-- TOAST -->
+  <div id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed left-1/2 top-4 mt-safe -translate-x-1/2 -translate-y-24 opacity-0 z-[100] w-[92%] max-w-sm pointer-events-none transition-all duration-300">
 
-  <div class="bg-herb text-[#0d2420] rounded-2xl px-5 py-4 my-4 flex items-center justify-between gap-4">
-    <div>
-      <h3 class="font-serif text-base">Langganan mingguan</h3>
-      <p id="subDesc" class="text-sm opacity-80 mt-0.5"></p>
+    <div id="toastInner"
+      class="flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl text-sm font-semibold">
+
+      <span id="toastIcon" class="text-base leading-none mt-0.5"></span>
+
+      <span id="toastText"></span>
+
     </div>
-    <span id="subBadge" class="flex-none rounded-full px-3 py-1 text-xs font-bold"></span>
+
   </div>
 
-  <div id="menuArea"></div>
-</main>
 
-<footer class="text-center text-inksoft text-xs px-5 py-10">FOODY APP — dibuat untuk katering lunch & dessert harian.</footer>
+  <!-- RECAPTCHA -->
+  <div id="recaptcha-container"></div>
 
-<div id="overlay" data-action="closeCart" class="fixed inset-0 bg-black/40 z-30 opacity-0 pointer-events-none transition-opacity"></div>
-<div id="drawer" class="fixed top-0 right-0 h-full w-full sm:w-[380px] bg-ivory z-40 translate-x-full transition-transform flex flex-col pt-safe">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-line">
-    <h3 id="drawerTitle" class="font-serif text-lg">Keranjang</h3>
-    <button data-action="closeCart" class="text-xl text-inksoft" aria-label="Tutup">✕</button>
-  </div>
-  <div id="cartBody" class="flex-1 overflow-y-auto px-5 py-3"></div>
-  <div id="cartFoot" class="px-5 py-4 border-t border-line"></div>
-</div>
 
-<div id="toast" role="status" aria-live="polite"
-  class="fixed left-1/2 top-4 mt-safe -translate-x-1/2 -translate-y-24 opacity-0 z-[100] w-[92%] max-w-sm pointer-events-none transition-all duration-300">
-  <div id="toastInner" class="flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl text-sm font-semibold">
-    <span id="toastIcon" class="text-base leading-none mt-0.5"></span>
-    <span id="toastText"></span>
-  </div>
-</div>
-<div id="recaptcha-container"></div>
+  <!-- APP JAVASCRIPT -->
+  <script type="module" src="../script/app.js"></script>
 
-<script type="module" src="../script/app.js"></script>
 </body>
 </html>
