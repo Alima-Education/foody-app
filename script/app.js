@@ -504,8 +504,7 @@ async function confirmOrder(){
   const oldErr = $('sendError');
   if(oldErr) oldErr.remove();
 
-  const tk = await currentUser.getIdTokenResult(true);
-console.log('DEBUG token:', { provider: tk.signInProvider, email: tk.claims.email, verified: tk.claims.email_verified });
+  await currentUser.getIdToken(true); // segarkan token agar klaim email_verified terbaru terbawa ke Rules
 
   const commitOrder = async (withWelcome) => {
     const batch = writeBatch(db);
