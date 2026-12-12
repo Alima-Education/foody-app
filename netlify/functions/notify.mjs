@@ -89,7 +89,12 @@ async function handleNotify(req) {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const allowed = String(process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
   const origin = req.headers.get('origin');
-  if (origin && !allowed.includes(origin)) return json({ ok: false, error: 'origin_not_allowed' }, 403);
+  // asal yang sama (produksi, deploy preview, branch deploy) selalu boleh; ALLOWED_ORIGINS untuk asal tambahan
+  const selfOrigin = new URL(req.url).origin;
+  if (origin && origin !== selfOrigin && !allowed.includes(origin)) {
+    console.warn('origin ditolak:', origin, 'self:', selfOrigin);
+    return json({ ok: false, error: 'origin_not_allowed' }, 403);
+  }
 
   const auth = req.headers.get('authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
