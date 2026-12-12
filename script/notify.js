@@ -18,6 +18,10 @@ export async function notifyAdmin(orderId){
           headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
           body: JSON.stringify({ orderId }),
         });
+        if (!res.ok) {
+  const info = await res.json().catch(() => ({}));
+  console.warn('Notifikasi admin ditolak:', res.status, info.error);
+}
         if(res.ok) return;
       }catch(e){ /* coba sekali lagi */ }
       await new Promise(r => setTimeout(r, 800));

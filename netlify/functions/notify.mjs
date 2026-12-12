@@ -110,7 +110,10 @@ async function handleNotify(req) {
   const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/orders/${orderId}`;
   const fs = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
   if (fs.status === 404) return json({ ok: false, error: 'order_not_found' }, 404);
-  if (fs.status === 401 || fs.status === 403) return json({ ok: false, error: 'forbidden' }, 403);
+    if (fs.status === 401 || fs.status === 403) {
+    console.error('Firestore menolak:', fs.status, (await fs.text()).slice(0, 300));
+    return json({ ok: false, error: 'forbidden' }, 403);
+  }
   if (!fs.ok) return json({ ok: false, error: 'firestore_error' }, 502);
 
   const order = fromFields((await fs.json()).fields || {});
