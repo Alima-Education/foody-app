@@ -7,7 +7,7 @@ import { calcOrder } from '../constant/pricing.js';
 
 const STATUSES = ['Baru', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
 const NEXT = { Baru: 'Diproses', Diproses: 'Dikirim', Dikirim: 'Selesai' };
-const NEXT_LABEL = { Baru: 'Periksa QR demo & proses', Diproses: 'Tandai dikirim', Dikirim: 'Tandai selesai' };
+const NEXT_LABEL = { Baru: 'Tinjau pesanan & mulai siapkan', Diproses: 'Tandai dikirim', Dikirim: 'Tandai selesai' };
 const BADGE = {
   Baru: 'bg-chili text-white',
   Diproses: 'bg-[#ffb84d] text-[#2b1d00]',
