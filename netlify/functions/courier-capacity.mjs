@@ -6,6 +6,15 @@ const CAPACITY = Math.max(1, Number.parseInt(process.env.COURIER_CAPACITY || '3'
 let cachedAccessToken = null;
 let cachedTokenExpiry = 0;
 
+class CapacityError extends Error {
+  constructor(code, message, status = 503) {
+    super(message);
+    this.name = 'CapacityError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -19,11 +28,23 @@ const b64url = (value) => Buffer.from(value).toString('base64url');
 
 function readServiceAccount() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.');
-  const account = JSON.parse(raw);
-  if (!account.project_id || !account.client_email || !account.private_key) {
-    throw new Error('FIREBASE_SERVICE_ACCOUNT tidak lengkap.');
+  if (!raw) {
+    throw new CapacityError('CONFIG_MISSING', 'FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.');
   }
+
+  let account;
+  try {
+    account = JSON.parse(raw);
+  } catch {
+    throw new CapacityError('CONFIG_INVALID_JSON', 'FIREBASE_SERVICE_ACCOUNT bukan JSON yang valid.');
+  }
+
+  if (!account.project_id || !account.client_email || !account.private_key) {
+    throw new CapacityError('CONFIG_INCOMPLETE', 'Service Account harus memiliki project_id, client_email, dan private_key.');
+  }
+
+  // Mendukung private key yang tersimpan dengan newline literal maupun escaped.
+  account.private_key = account.private_key.replace(/\\n/g, '\n');
   return account;
 }
 
@@ -40,10 +61,16 @@ async function getAccessToken(account) {
     exp: now + 3600
   }));
   const unsigned = header + '.' + claim;
-  const signer = createSign('RSA-SHA256');
-  signer.update(unsigned);
-  signer.end();
-  const assertion = unsigned + '.' + signer.sign(account.private_key, 'base64url');
+
+  let assertion;
+  try {
+    const signer = createSign('RSA-SHA256');
+    signer.update(unsigned);
+    signer.end();
+    assertion = unsigned + '.' + signer.sign(account.private_key, 'base64url');
+  } catch {
+    throw new CapacityError('PRIVATE_KEY_INVALID', 'Private key Service Account tidak valid.');
+  }
 
   const response = await fetch(TOKEN_URL, {
     method: 'POST',
@@ -54,9 +81,13 @@ async function getAccessToken(account) {
     })
   });
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok || !data.access_token) {
-    throw new Error('Gagal memperoleh token akses Google.');
+    const reason = data.error_description || data.error || 'Google menolak kredensial Service Account.';
+    console.error('courier-capacity token exchange:', response.status, reason);
+    throw new CapacityError('GOOGLE_TOKEN_REJECTED', 'Google menolak kredensial Service Account.');
   }
+
   cachedAccessToken = data.access_token;
   cachedTokenExpiry = Date.now() + Number(data.expires_in || 3600) * 1000;
   return cachedAccessToken;
@@ -105,9 +136,28 @@ async function getActiveCouriers(account, token) {
     })
   });
 
-  const rows = await response.json().catch(() => []);
-  if (!response.ok || !Array.isArray(rows)) {
-    throw new Error('Gagal membaca pesanan aktif dari Firestore.');
+  const rows = await response.json().catch(() => null);
+  if (!response.ok) {
+    const googleMessage = rows && rows.error && rows.error.message
+      ? rows.error.message
+      : 'Firestore menolak permintaan.';
+    console.error('courier-capacity Firestore:', response.status, googleMessage);
+    const code = response.status === 403
+      ? 'FIRESTORE_PERMISSION_DENIED'
+      : response.status === 404
+        ? 'FIRESTORE_PROJECT_NOT_FOUND'
+        : 'FIRESTORE_QUERY_FAILED';
+    throw new CapacityError(code, 'Tidak dapat membaca koleksi orders di Firestore.');
+  }
+
+  if (!Array.isArray(rows)) {
+    throw new CapacityError('FIRESTORE_INVALID_RESPONSE', 'Respons Firestore tidak sesuai format.');
+  }
+
+  const rowError = rows.find(row => row && row.error);
+  if (rowError) {
+    console.error('courier-capacity Firestore query:', rowError.error);
+    throw new CapacityError('FIRESTORE_QUERY_FAILED', 'Query Firestore gagal dijalankan.');
   }
 
   const couriers = new Set();
@@ -115,18 +165,24 @@ async function getActiveCouriers(account, token) {
     const fields = row && row.document && row.document.fields;
     const status = getStringField(fields, 'status');
     const courier = getStringField(fields, 'kurir').trim();
+
+    // Admin menugaskan kurir saat status berubah dari Baru menjadi Diproses.
     if (['Diproses', 'Dikirim'].includes(status) && courier) couriers.add(courier);
   }
+
   return couriers.size;
 }
 
 export default async (request) => {
-  if (request.method !== 'GET') return json({ ok: false, error: 'Method not allowed.' }, 405);
+  if (request.method !== 'GET') {
+    return json({ ok: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' }, 405);
+  }
 
   try {
     const account = readServiceAccount();
     const token = await getAccessToken(account);
     const activeCouriers = await getActiveCouriers(account, token);
+
     return json({
       ok: true,
       capacity: CAPACITY,
@@ -135,7 +191,12 @@ export default async (request) => {
       message: 'Kurir sedang bertugas, mungkin pesanan sedikit lebih lama.'
     });
   } catch (error) {
-    console.error('courier-capacity:', error && error.message);
-    return json({ ok: false, error: 'Pemeriksaan kapasitas kurir gagal.' }, 503);
+    const code = error instanceof CapacityError ? error.code : 'INTERNAL_ERROR';
+    const message = error instanceof CapacityError
+      ? error.message
+      : 'Terjadi kesalahan internal saat memeriksa kapasitas kurir.';
+
+    console.error('courier-capacity:', code, error && error.message);
+    return json({ ok: false, code, error: message }, 503);
   }
 };
