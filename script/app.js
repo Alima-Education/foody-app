@@ -59,7 +59,7 @@ let currentUser = null;
 let cart = {};                       // { idMenu: jumlah }
 let activeCat = 'all';
 let subscribed = false;              // hanya dari Firestore (/subscribers/uid), diatur admin
-let payMethod = '';
+let payMethod = 'qris';
 let customer = { name: '' };
 let loginEmail = '';                 // email tujuan tautan masuk
 let awaitingLink = false;            // layar "cek email" sedang tampil
@@ -275,14 +275,12 @@ function renderCart(){
     <div class="flex justify-between text-sm mb-1.5"><span>Subtotal</span><span>${money(c.subtotal)}</span></div>
     <div class="flex justify-between text-sm mb-1.5"><span>Ongkir</span><span>${money(ONGKIR)}</span></div>
     <div class="flex justify-between font-bold text-base mt-2 mb-3"><span>Total</span><span>${money(c.total)}</span></div>
-    <select id="payMethod" class="w-full border border-line bg-card text-ink rounded-lg px-3 py-2.5 mb-3 text-sm">
-      <option value="">Pilih metode pembayaran</option>
-      <option value="qris">QRIS</option>
-      <option value="transfer">Transfer Bank</option>
-      <option value="cod">Bayar di Tempat (COD)</option>
-    </select>
+    <div class="w-full border border-line bg-card rounded-xl px-3 py-3 mb-3 flex items-center justify-between">
+      <div><div class="text-sm font-semibold">QRIS Demo FOODY APP</div><div class="text-xs text-inksoft mt-0.5">Simulasi pembayaran, bukan QRIS asli</div></div>
+      <span class="text-xs font-bold rounded-full bg-[#fff0d8] text-[#8a5200] px-2.5 py-1">DEMO</span>
+    </div>
     <button data-action="checkout" class="w-full bg-chili text-white font-bold rounded-full py-3 text-sm">Bayar Sekarang</button>` : '';
-  if($('payMethod')) $('payMethod').value = payMethod;
+
 }
 
 let checkingCourier = false;
@@ -346,10 +344,7 @@ function returnToCart(){
 
 async function checkout(){
   if(checkingCourier) return;
-  const sel = $('payMethod');
-  const method = sel ? sel.value : '';
-  if(!['qris', 'transfer', 'cod'].includes(method)){ showToast('Pilih metode pembayaran dulu'); return; }
-  payMethod = method;
+  payMethod = 'qris';
   checkingCourier = true;
   const foot = $('cartFoot');
   const backup = foot.innerHTML;
@@ -549,7 +544,7 @@ function renderLocationStep(){
   $('cartFoot').innerHTML = `
     <div class="flex gap-3">
       <button data-action="renderCustomerStep" class="flex-1 border border-line rounded-full py-3 text-sm font-semibold">Kembali</button>
-      <button data-action="confirmOrder" class="flex-1 bg-chili text-white font-bold rounded-full py-3 text-sm">Konfirmasi Pesanan</button>
+      <button data-action="confirmOrder" class="flex-1 bg-chili text-white font-bold rounded-full py-3 text-sm">Lanjut ke Pembayaran</button>
     </div>`;
 }
 
@@ -578,7 +573,44 @@ function showSendError(message){
   box.textContent = message;
 }
 
-async function confirmOrder(){
+function renderPaymentStep(){
+  const calc = calcOrder(cart, subscribed);
+  $('drawerTitle').textContent = 'Pembayaran QRIS Demo';
+  $('cartBody').innerHTML = `
+    <div class="text-center">
+      <span class="inline-flex rounded-full bg-[#fff0d8] text-[#8a5200] px-3 py-1 text-xs font-bold">MODE DEMO</span>
+      <h4 class="font-serif text-2xl mt-3">Pindai QR Demo</h4>
+      <p class="text-sm text-inksoft mt-2">QR ini hanya untuk simulasi tampilan. Tidak menerima uang dan tidak dapat dipakai membayar.</p>
+      <div class="bg-white rounded-2xl border border-line p-4 mt-4 inline-block">
+        <img src="../assets/qris-demo.svg" alt="QR Demo FOODY APP, bukan QRIS pembayaran" class="w-56 h-56 object-contain mx-auto">
+        <div class="text-center text-xs font-bold tracking-widest text-[#8a5200] mt-2">QR DEMO · TIDAK UNTUK PEMBAYARAN</div>
+      </div>
+    </div>
+    <div class="bg-card border border-line rounded-2xl p-4 mt-5 text-sm">
+      <div class="flex justify-between"><span class="text-inksoft">Metode</span><strong>QRIS Demo</strong></div>
+      <div class="flex justify-between mt-2"><span class="text-inksoft">Total simulasi</span><strong class="text-chilidark">${money(calc.total)}</strong></div>
+    </div>
+    <div class="rounded-xl border border-[#e7c98f] bg-[#fff8e8] p-3 mt-3 text-xs text-[#75501a]">
+      Dengan menekan tombol di bawah, kamu mengirim pesanan untuk simulasi. Admin tetap harus memeriksa dan memprosesnya. Tidak ada transaksi uang sungguhan.
+    </div>`;
+  $('cartFoot').innerHTML = `
+    <button data-action="submitDemoPayment" class="w-full bg-chili text-white font-bold rounded-full py-3 text-sm">Saya Sudah Bayar (Simulasi)</button>
+    <button data-action="renderLocationStep" class="w-full border border-line rounded-full py-3 text-sm font-semibold mt-2">Kembali</button>`;
+}
+
+function confirmOrder(){
+  const addr = ($('addrInput') ? $('addrInput').value : '').trim();
+  if(addr.length < 5){ showToast('Isi alamat pengantaran dulu (minimal 5 karakter)'); return; }
+  if(!currentUser || !currentUser.email || !currentUser.emailVerified){
+    showToast('Sesi login habis, masuk lagi ya'); renderLoginStep(); return;
+  }
+  if(!customer.name){ showToast('Lengkapi data pemesan dulu'); renderCustomerStep(); return; }
+  const calc = calcOrder(cart, subscribed);
+  if(!calc.valid){ showToast('Keranjang tidak valid, cek jumlah pesanan'); renderCart(); return; }
+  renderPaymentStep();
+}
+
+async function submitDemoPayment(){
   if(isSubmitting) return;
   unlockAudio(); // harus dipanggil langsung dari klik
 
@@ -693,11 +725,12 @@ function showOrderSuccess(o){
     <div class="text-center py-8">
       <div class="mx-auto w-20 h-20 rounded-full bg-herb text-[#0d2420] flex items-center justify-center text-4xl font-bold shadow-[0_0_40px_rgba(55,230,201,0.45)]">✓</div>
       <h4 class="font-serif text-2xl mt-5">Pesanan berhasil dikirim!</h4>
-      <p class="text-sm text-inksoft mt-2">Pesananmu sudah kami terima dan menunggu diproses admin.</p>
+      <p class="text-sm text-inksoft mt-2">Pesananmu berhasil dibuat. Ini simulasi QRIS, bukan pembayaran sungguhan. Admin perlu memeriksa pesanan sebelum memprosesnya.</p>
     </div>
     <div class="bg-card border border-line rounded-2xl p-4 text-sm">
       <div class="flex justify-between"><span class="text-inksoft">Kode pesanan</span><span class="font-semibold">${esc(o.code)}</span></div>
-      <div class="flex justify-between mt-2"><span class="text-inksoft">Total</span><span class="font-bold text-chilidark">${money(o.calc.total)}</span></div>
+      <div class="flex justify-between mt-2"><span class="text-inksoft">Total simulasi</span><span class="font-bold text-chilidark">${money(o.calc.total)}</span></div>
+      <div class="mt-2 text-xs text-[#8a5200] font-semibold">Status pembayaran: QRIS DEMO · menunggu pemeriksaan admin</div>
       <div class="flex justify-between mt-2"><span class="text-inksoft">Atas nama</span><span>${esc(o.name)}</span></div>
       <div class="mt-2 text-inksoft">Dikirim ke</div>
       <div class="break-words">${esc(o.address)}</div>
@@ -727,6 +760,29 @@ const HISTORY_BADGE = {
 
 function stopHistoryListener(){ if(historyUnsub){ historyUnsub(); historyUnsub = null; } }
 
+function renderOrderStepper(status){
+  if(status === 'Dibatalkan') return `
+    <div class="mt-3 rounded-xl bg-chili/10 border border-chili/20 p-3 flex items-center gap-3">
+      <span class="w-9 h-9 rounded-full bg-chili text-white flex items-center justify-center text-2xl">×</span>
+      <div><div class="font-semibold text-sm">Pesanan dibatalkan</div><div class="text-xs text-inksoft">Pesanan ini tidak dilanjutkan.</div></div>
+    </div>`;
+  const labels = ['Masakan sedang disiapkan', 'Menunggu kurir', 'Pesanan diantar', 'Sampai lokasi'];
+  const current = ({ Baru: 0, Diproses: 1, Dikirim: 2, Selesai: 3 })[status] ?? 0;
+  return `
+    <div class="mt-4 rounded-xl border border-line bg-surface p-3">
+      <div class="text-xs font-bold text-inksoft mb-3">PEMANTAUAN PESANAN</div>
+      <div class="space-y-3">
+        ${labels.map((label, i) => `
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${i < current ? 'bg-herb text-[#0d2420]' : i === current ? 'bg-chili text-white' : 'bg-card border border-line text-inksoft'}">${i < current ? '✓' : i + 1}</span>
+            <span class="text-xs ${i === current ? 'font-bold text-ink' : i < current ? 'text-ink' : 'text-inksoft'}">${label}</span>
+            ${i === current ? '<span class="ml-auto text-[10px] font-bold text-chili">SEKARANG</span>' : ''}
+          </div>`).join('')}
+      </div>
+      ${status === 'Baru' && status !== 'Dibatalkan' ? '<p class="text-[11px] text-[#8a5200] mt-3">Pesanan menunggu pemeriksaan admin. QR demo tidak memproses pembayaran sungguhan.</p>' : ''}
+    </div>`;
+}
+
 function historyCard(o){
   const c = calcOrder(o.items, o.discount === true);
   const status = HISTORY_BADGE[o.status] ? o.status : 'Baru';
@@ -750,9 +806,11 @@ function historyCard(o){
       <div class="flex justify-between text-xs text-inksoft mt-2"><span>Ongkir</span><span>${money(c.ongkir)}</span></div>
       <div class="flex justify-between font-bold text-sm mt-1"><span>Total</span><span class="text-chilidark">${money(c.total)}</span></div>
       <div class="text-xs text-inksoft mt-3">Bayar: ${esc(PAY_LABEL[o.payment] || o.payment)}</div>
+      ${o.payment === 'qris' && o.status === 'Baru' ? '<div class="text-xs text-[#8a5200] mt-1">QRIS demo: menunggu pemeriksaan admin (bukan transaksi sungguhan).</div>' : ''}
       <div class="text-xs text-inksoft mt-0.5">Pemesan: ${esc(o.name)}</div>
       <div class="text-xs text-inksoft mt-0.5">Kurir: ${o.kurir ? esc(o.kurir) : 'Menunggu penugasan'}</div>
       <div class="text-xs text-inksoft mt-0.5 break-words">Alamat: ${esc(o.address)}</div>
+      ${renderOrderStepper(status)}
     </div>`;
 }
 
@@ -859,7 +917,7 @@ const ACTIONS = {
   openHistory, openCart, closeCart, logout, checkout, renderCart,
   renderLoginStep, sendLoginLink, resendLoginLink,
   useCurrentLocation, renderCustomerStep, submitCustomer,
-  confirmOrder, finishOrder, goToHistory,
+  confirmOrder, submitDemoPayment, finishOrder, goToHistory,
   cancelCourierOrder, continueAfterCourier, returnToCart,
   setCat: (d) => setCat(d.cat),
   addItem: (d) => addItem(Number(d.id)),
