@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "secret.js",
   "scripts": {
-     "build": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --minify && node build.js",
-     "dev:css": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --watch"
+    "build": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --minify && node build.js",
+    "dev:css": "tailwindcss -i ./css/input.css -o ./css/tailwind.css --watch"
   },
   "repository": {
     "type": "git",

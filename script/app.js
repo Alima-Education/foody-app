@@ -282,14 +282,85 @@ function renderCart(){
       <option value="cod">Bayar di Tempat (COD)</option>
     </select>
     <button data-action="checkout" class="w-full bg-chili text-white font-bold rounded-full py-3 text-sm">Bayar Sekarang</button>` : '';
+  if($('payMethod')) $('payMethod').value = payMethod;
 }
 
-function checkout(){
+let checkingCourier = false;
+
+async function getCourierAvailability(){
+  const res = await fetch('/.netlify/functions/courier-capacity', {
+    method: 'GET',
+    headers: { 'accept': 'application/json' },
+    cache: 'no-store'
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok || data.ok !== true) throw new Error(data.error || 'Status kurir belum bisa diperiksa.');
+  return data;
+}
+
+function renderCourierWarning(data){
+  $('drawerTitle').textContent = 'Kurir Sedang Bertugas';
+  $('cartBody').innerHTML = `
+    <div class="text-center py-8">
+      <div class="mx-auto w-20 h-20 rounded-full bg-[#fff0d8] text-[#9a5b00] flex items-center justify-center text-4xl">🚴</div>
+      <h4 class="font-serif text-2xl mt-5">Kurir Sedang Bertugas</h4>
+      <p class="text-sm text-inksoft mt-3 leading-relaxed">Kurir sedang bertugas, mungkin pesanan sedikit lebih lama.</p>
+      <p class="text-xs text-inksoft mt-2">${Number(data.activeCouriers || 0)} dari ${Number(data.capacity || 3)} kurir sedang menangani pesanan.</p>
+    </div>`;
+  $('cartFoot').innerHTML = `
+    <div class="flex gap-3">
+      <button data-action="cancelCourierOrder" class="flex-1 border border-line rounded-full py-3 text-sm font-semibold">Batalkan</button>
+      <button data-action="continueAfterCourier" class="flex-1 bg-chili text-white font-bold rounded-full py-3 text-sm">Lanjutkan</button>
+    </div>`;
+}
+
+function renderCourierCancelled(){
+  $('drawerTitle').textContent = 'Pesanan Dibatalkan';
+  $('cartBody').innerHTML = `
+    <div class="text-center py-10">
+      <div class="mx-auto w-20 h-20 rounded-full bg-chili/10 text-chili flex items-center justify-center text-5xl font-semibold">×</div>
+      <h4 class="font-serif text-2xl mt-5">Pesanan telah dibatalkan</h4>
+      <p class="text-sm text-inksoft mt-2">Belum ada pesanan yang dikirim. Isi keranjangmu tetap tersimpan.</p>
+    </div>`;
+  $('cartFoot').innerHTML = `
+    <button data-action="returnToCart" class="w-full bg-herb text-[#0d2420] font-bold rounded-full py-3 text-sm">Kembali ke Keranjang</button>`;
+}
+
+function continueAfterCourier(){
+  if(currentUser) renderCustomerStep(); else renderLoginStep();
+}
+
+function cancelCourierOrder(){
+  // Hanya membatalkan proses checkout, bukan membuat/menghapus dokumen pesanan.
+  renderCourierCancelled();
+}
+
+function returnToCart(){
+  renderCart();
+  if($('payMethod')) $('payMethod').value = payMethod;
+}
+
+async function checkout(){
+  if(checkingCourier) return;
   const sel = $('payMethod');
   const method = sel ? sel.value : '';
   if(!['qris', 'transfer', 'cod'].includes(method)){ showToast('Pilih metode pembayaran dulu'); return; }
   payMethod = method;
-  if(currentUser) renderCustomerStep(); else renderLoginStep();
+  checkingCourier = true;
+  const foot = $('cartFoot');
+  const backup = foot.innerHTML;
+  foot.innerHTML = `<button disabled class="w-full bg-chili/50 text-white font-bold rounded-full py-3 text-sm">Memeriksa ketersediaan kurir...</button>`;
+  try{
+    const availability = await getCourierAvailability();
+    if(availability.full) renderCourierWarning(availability);
+    else continueAfterCourier();
+  }catch(err){
+    console.error('Pemeriksaan kapasitas kurir gagal:', err);
+    foot.innerHTML = backup;
+    showToast('Ketersediaan kurir belum bisa diperiksa. Coba lagi.', 'error');
+  }finally{
+    checkingCourier = false;
+  }
 }
 
 /* ====== LOGIN EMAIL (tautan masuk bawaan Firebase) ====== */
@@ -785,6 +856,7 @@ const ACTIONS = {
   renderLoginStep, sendLoginLink, resendLoginLink,
   useCurrentLocation, renderCustomerStep, submitCustomer,
   confirmOrder, finishOrder, goToHistory,
+  cancelCourierOrder, continueAfterCourier, returnToCart,
   setCat: (d) => setCat(d.cat),
   addItem: (d) => addItem(Number(d.id)),
   changeQty: (d) => changeQty(Number(d.id), Number(d.d)),
