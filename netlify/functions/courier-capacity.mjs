@@ -119,6 +119,7 @@ async function getActiveOrders(account, token) {
             value: {
               arrayValue: {
                 values: [
+                  { stringValue: 'Baru' },
                   { stringValue: 'Diproses' },
                   { stringValue: 'Dikirim' }
                 ]
@@ -165,7 +166,7 @@ async function getActiveOrders(account, token) {
     const fields = row && row.document && row.document.fields;
     const status = getStringField(fields, 'status');
     // Satu dokumen order aktif dihitung sebagai satu kapasitas pesanan.
-    if (['Diproses', 'Dikirim'].includes(status)) activeOrders += 1;
+    if (['Baru', 'Diproses', 'Dikirim'].includes(status)) activeOrders += 1;
   }
 
   return activeOrders;
