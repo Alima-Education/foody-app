@@ -657,8 +657,6 @@ async function submitDemoPayment(){
   const oldErr = $('sendError');
   if(oldErr) oldErr.remove();
 
-  await currentUser.getIdToken(true); // segarkan token agar klaim email_verified terbaru terbawa ke Rules
-
   const commitOrder = async (withWelcome) => {
     const batch = writeBatch(db);
     batch.set(ref, data);
@@ -673,6 +671,7 @@ async function submitDemoPayment(){
 
   let ok = false, lastErr = null;
   try{
+    await currentUser.getIdToken(true); // segarkan token agar klaim email_verified terbaru terbawa ke Rules
     let withWelcome = false;
     if(!subscribed){
       try{
