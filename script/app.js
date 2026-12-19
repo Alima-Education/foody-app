@@ -294,7 +294,11 @@ async function getCourierAvailability(){
     cache: 'no-store'
   });
   const data = await res.json().catch(() => ({}));
-  if(!res.ok || data.ok !== true) throw new Error(data.error || 'Status kurir belum bisa diperiksa.');
+  if(!res.ok || data.ok !== true) {
+    const error = new Error(data.error || 'Status kurir belum bisa diperiksa.');
+    error.code = data.code || 'CAPACITY_CHECK_FAILED';
+    throw error;
+  }
   return data;
 }
 
@@ -305,7 +309,7 @@ function renderCourierWarning(data){
       <div class="mx-auto w-20 h-20 rounded-full bg-[#fff0d8] text-[#9a5b00] flex items-center justify-center text-4xl">🚴</div>
       <h4 class="font-serif text-2xl mt-5">Kurir Sedang Bertugas</h4>
       <p class="text-sm text-inksoft mt-3 leading-relaxed">Kurir sedang bertugas, mungkin pesanan sedikit lebih lama.</p>
-      <p class="text-xs text-inksoft mt-2">${Number(data.activeCouriers || 0)} dari ${Number(data.capacity || 3)} kurir sedang menangani pesanan.</p>
+      <p class="text-xs text-inksoft mt-2">${Number(data.activeOrders || 0)} dari ${Number(data.capacity || 3)} kapasitas pesanan sedang terpakai.</p>
     </div>`;
   $('cartFoot').innerHTML = `
     <div class="flex gap-3">
@@ -355,7 +359,7 @@ async function checkout(){
     if(availability.full) renderCourierWarning(availability);
     else continueAfterCourier();
   }catch(err){
-    console.error('Pemeriksaan kapasitas kurir gagal:', err);
+    console.error('Pemeriksaan kapasitas kurir gagal:', err.code || 'UNKNOWN', err);
     foot.innerHTML = backup;
     showToast('Ketersediaan kurir belum bisa diperiksa. Coba lagi.', 'error');
   }finally{
