@@ -7,7 +7,7 @@ import { calcOrder } from '../constant/pricing.js';
 
 const STATUSES = ['Baru', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
 const NEXT = { Baru: 'Diproses', Diproses: 'Dikirim', Dikirim: 'Selesai' };
-const NEXT_LABEL = { Baru: 'Proses pesanan', Diproses: 'Tandai dikirim', Dikirim: 'Tandai selesai' };
+const NEXT_LABEL = { Baru: 'Periksa QR demo & proses', Diproses: 'Tandai dikirim', Dikirim: 'Tandai selesai' };
 const BADGE = {
   Baru: 'bg-chili text-white',
   Diproses: 'bg-[#ffb84d] text-[#2b1d00]',
@@ -339,6 +339,7 @@ function orderCard(o){
     <div class="flex justify-between font-bold text-sm mt-1"><span>Total (dihitung ulang)</span><span class="text-chilidark">${money(o.calc.total)}</span></div>
 
     <div class="text-xs text-inksoft mt-3">Bayar: ${esc(PAY_LABEL[o.payment] || o.payment || '-')}</div>
+    ${o.payment === 'qris' && o.status === 'Baru' ? '<div class="mt-2 rounded-xl border border-[#e7c98f] bg-[#fff8e8] p-3 text-xs text-[#75501a]"><strong>QRIS DEMO:</strong> tidak ada pembayaran sungguhan yang diterima. Periksa pesanan ini secara manual dan gunakan hanya untuk simulasi sebelum menekan tombol proses.</div>' : ''}
     <div class="text-xs text-inksoft mt-0.5">Kurir: ${o.kurir ? esc(o.kurir) : 'Belum ditugaskan'}</div>
     <div class="text-xs text-inksoft mt-0.5 break-words">Alamat: ${esc(o.address || '-')}</div>
     ${actions}
