@@ -61,6 +61,7 @@ let activeCat = 'all';
 let subscribed = false;              // hanya dari Firestore (/subscribers/uid), diatur admin
 let payMethod = 'qris';
 let customer = { name: '' };
+let deliveryAddress = '';
 let loginEmail = '';                 // email tujuan tautan masuk
 let awaitingLink = false;            // layar "cek email" sedang tampil
 let linkTimer = null;
@@ -524,7 +525,10 @@ function submitCustomer(){
 function useCurrentLocation(){
   if(!navigator.geolocation){ showToast('Perangkat tidak mendukung lokasi'); return; }
   navigator.geolocation.getCurrentPosition(
-    pos => { $('addrInput').value = `Lokasi saat ini (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`; },
+    pos => {
+      deliveryAddress = `Lokasi saat ini (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+      $('addrInput').value = deliveryAddress;
+    },
     () => showToast('Izin lokasi ditolak, isi alamat manual ya')
   );
 }
@@ -535,7 +539,7 @@ function renderLocationStep(){
     <div class="mb-4">
       <label class="text-sm font-semibold" for="addrInput">Alamat pengantaran</label>
       <textarea id="addrInput" rows="3" maxlength="300" placeholder="Nama jalan, nomor rumah, patokan..."
-        class="w-full border border-line bg-card text-ink placeholder:text-inksoft/70 rounded-lg px-3 py-2.5 mt-1.5 text-sm resize-none"></textarea>
+        class="w-full border border-line bg-card text-ink placeholder:text-inksoft/70 rounded-lg px-3 py-2.5 mt-1.5 text-sm resize-none">${esc(deliveryAddress)}</textarea>
       <button data-action="useCurrentLocation" class="mt-2 text-xs font-semibold text-herb underline">Gunakan lokasi saat ini</button>
     </div>
     <div class="bg-card border border-line rounded-2xl p-4 text-xs text-inksoft">
@@ -599,8 +603,9 @@ function renderPaymentStep(){
 }
 
 function confirmOrder(){
-  const addr = ($('addrInput') ? $('addrInput').value : '').trim();
+  const addr = ($('addrInput') ? $('addrInput').value : deliveryAddress).trim();
   if(addr.length < 5){ showToast('Isi alamat pengantaran dulu (minimal 5 karakter)'); return; }
+  deliveryAddress = addr;
   if(!currentUser || !currentUser.email || !currentUser.emailVerified){
     showToast('Sesi login habis, masuk lagi ya'); renderLoginStep(); return;
   }
@@ -614,7 +619,7 @@ async function submitDemoPayment(){
   if(isSubmitting) return;
   unlockAudio(); // harus dipanggil langsung dari klik
 
-  const addr = ($('addrInput') ? $('addrInput').value : '').trim();
+  const addr = deliveryAddress.trim();
   if(addr.length < 5){ showToast('Isi alamat pengantaran dulu (minimal 5 karakter)'); return; }
   if(!currentUser || !currentUser.email || !currentUser.emailVerified){
     showToast('Sesi login habis, masuk lagi ya'); renderLoginStep(); return;
@@ -712,6 +717,7 @@ async function submitDemoPayment(){
 function showOrderSuccess(o){
   orderAttempt = null;
   cart = {}; // kosongkan sekarang, supaya tidak terpesan ulang
+  deliveryAddress = '';
   render(); updateBadge();
 
   const activatedBox = o.activated ? `
