@@ -735,6 +735,7 @@ function showOrderSuccess(o){
       <div class="mt-2 text-inksoft">Dikirim ke</div>
       <div class="break-words">${esc(o.address)}</div>
     </div>
+    ${renderOrderStepper('Baru')}
     ${activatedBox}`;
   $('cartFoot').innerHTML = `
     <button data-action="goToHistory" class="w-full border border-line rounded-full py-3 text-sm font-semibold mb-2">Lihat Riwayat</button>
@@ -916,7 +917,7 @@ function closeCart(){
 const ACTIONS = {
   openHistory, openCart, closeCart, logout, checkout, renderCart,
   renderLoginStep, sendLoginLink, resendLoginLink,
-  useCurrentLocation, renderCustomerStep, submitCustomer,
+  useCurrentLocation, renderCustomerStep, renderLocationStep, submitCustomer,
   confirmOrder, submitDemoPayment, finishOrder, goToHistory,
   cancelCourierOrder, continueAfterCourier, returnToCart,
   setCat: (d) => setCat(d.cat),
