@@ -98,7 +98,7 @@ function getStringField(fields, key) {
   return value && typeof value.stringValue === 'string' ? value.stringValue : '';
 }
 
-async function getActiveCouriers(account, token) {
+async function getActiveOrders(account, token) {
   const endpoint = 'https://firestore.googleapis.com/v1/projects/' +
     encodeURIComponent(account.project_id) +
     '/databases/(default)/documents:runQuery';
@@ -160,17 +160,15 @@ async function getActiveCouriers(account, token) {
     throw new CapacityError('FIRESTORE_QUERY_FAILED', 'Query Firestore gagal dijalankan.');
   }
 
-  const couriers = new Set();
+  let activeOrders = 0;
   for (const row of rows) {
     const fields = row && row.document && row.document.fields;
     const status = getStringField(fields, 'status');
-    const courier = getStringField(fields, 'kurir').trim();
-
-    // Admin menugaskan kurir saat status berubah dari Baru menjadi Diproses.
-    if (['Diproses', 'Dikirim'].includes(status) && courier) couriers.add(courier);
+    // Satu dokumen order aktif dihitung sebagai satu kapasitas pesanan.
+    if (['Diproses', 'Dikirim'].includes(status)) activeOrders += 1;
   }
 
-  return couriers.size;
+  return activeOrders;
 }
 
 export default async (request) => {
@@ -181,13 +179,13 @@ export default async (request) => {
   try {
     const account = readServiceAccount();
     const token = await getAccessToken(account);
-    const activeCouriers = await getActiveCouriers(account, token);
+    const activeOrders = await getActiveOrders(account, token);
 
     return json({
       ok: true,
       capacity: CAPACITY,
-      activeCouriers,
-      full: activeCouriers >= CAPACITY,
+      activeOrders,
+      full: activeOrders >= CAPACITY,
       message: 'Kurir sedang bertugas, mungkin pesanan sedikit lebih lama.'
     });
   } catch (error) {
